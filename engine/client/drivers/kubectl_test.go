@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/dagger/dagger/engine"
 )
 
 var allProvisionAccess = func() []string {
@@ -91,9 +93,12 @@ func TestKubectlAvailable(t *testing.T) {
 }
 
 func TestKubectlImageTarget(t *testing.T) {
+	orig := engine.Tag
+	t.Cleanup(func() { engine.Tag = orig })
+	engine.Tag = "v1.2.3"
 	t.Setenv("DAGGER_LEAVE_OLD_ENGINE", "false")
 
-	target, err := parseImageTarget(parse(t, "image+kubectl://registry.dagger.io/engine:v1.2.3"))
+	target, err := parseImageTarget(parse(t, "image+kubectl://"))
 	require.NoError(t, err)
 	require.Equal(t, &imageTarget{
 		Ref:     "registry.dagger.io/engine:v1.2.3",
@@ -113,8 +118,8 @@ func TestKubectlImageTarget(t *testing.T) {
 
 	target, err = parseImageTarget(parse(t, "image+kubectl://my-mirror.io/dagger-engine"))
 	require.NoError(t, err)
-	require.Equal(t, "my-mirror.io/dagger-engine", target.Ref)
-	require.Equal(t, "latest", target.Version)
+	require.Equal(t, "my-mirror.io/dagger-engine:v1.2.3", target.Ref)
+	require.Equal(t, "v1.2.3", target.Version)
 }
 
 // fakeKubectl puts a kubectl on PATH that answers `auth can-i VERB RESOURCE`
